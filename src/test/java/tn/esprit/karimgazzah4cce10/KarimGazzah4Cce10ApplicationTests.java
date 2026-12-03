@@ -3,6 +3,7 @@ package tn.esprit.karimgazzah4cce10;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,7 @@ import tn.esprit.autoloc.domain.Reservation;
 import tn.esprit.autoloc.domain.StatutReservation;
 import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.repository.IVehiculeRepository;
 
 @SpringBootTest
 class KarimGazzah4Cce10ApplicationTests {
@@ -31,6 +33,9 @@ class KarimGazzah4Cce10ApplicationTests {
 
     @Autowired
     private EntityManagerFactory entityManagerFactory;
+
+    @Autowired
+    private IVehiculeRepository vehiculeRepository;
 
     @Test
     void contextLoads() {
@@ -71,6 +76,33 @@ class KarimGazzah4Cce10ApplicationTests {
 
         Assertions.assertEquals(1, joinTableCount);
         Assertions.assertEquals(0, uniquePaymentForeignKeyCount);
+    }
+
+    @Test
+    @Transactional
+    void findsVehiclesByCategoryAndStatusUsingJpql() {
+        Agence agence = new Agence();
+        entityManager.persist(agence);
+
+        Vehicule matchingVehicle = createVehicle(agence, "JPQL-MATCH", CategorieVehicule.CITADINE,
+                StatutVehicule.DISPONIBLE);
+        Vehicule wrongCategory = createVehicle(agence, "JPQL-CATEGORY", CategorieVehicule.SUV,
+                StatutVehicule.DISPONIBLE);
+        Vehicule wrongStatus = createVehicle(agence, "JPQL-STATUS", CategorieVehicule.CITADINE,
+                StatutVehicule.LOUE);
+        entityManager.persist(matchingVehicle);
+        entityManager.persist(wrongCategory);
+        entityManager.persist(wrongStatus);
+        entityManager.flush();
+
+        List<Long> foundIds = vehiculeRepository
+                .findByCategorieAndStatut(CategorieVehicule.CITADINE, StatutVehicule.DISPONIBLE)
+                .stream()
+                .map(Vehicule::getIdVehicule)
+                .toList();
+        Assertions.assertTrue(foundIds.contains(matchingVehicle.getIdVehicule()));
+        Assertions.assertFalse(foundIds.contains(wrongCategory.getIdVehicule()));
+        Assertions.assertFalse(foundIds.contains(wrongStatus.getIdVehicule()));
     }
 
     @Test
@@ -140,5 +172,18 @@ class KarimGazzah4Cce10ApplicationTests {
                         Long.class)
                 .setParameter("contratId", contratId)
                 .getSingleResult();
+    }
+
+    private Vehicule createVehicle(Agence agence, String immatriculation, CategorieVehicule categorie,
+                                   StatutVehicule statut) {
+        Vehicule vehicule = new Vehicule();
+        vehicule.setImmatriculation(immatriculation);
+        vehicule.setMarque("Test");
+        vehicule.setModele("Test");
+        vehicule.setCategorie(categorie);
+        vehicule.setTarifJournalier(BigDecimal.ONE);
+        vehicule.setStatut(statut);
+        vehicule.setAgence(agence);
+        return vehicule;
     }
 }

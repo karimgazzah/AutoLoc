@@ -12,7 +12,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.esprit.autoloc.domain.CategorieVehicule;
+import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.service.IVehiculeService;
 
@@ -39,6 +42,13 @@ public class VehiculeController {
         return vehiculeService.findAll();
     }
 
+    @GetMapping("/search")
+    public List<Vehicule> findByCategorieAndStatut(
+            @RequestParam CategorieVehicule categorie,
+            @RequestParam StatutVehicule statut) {
+        return vehiculeService.findByCategorieAndStatut(categorie, statut);
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<Vehicule> update(@PathVariable Long id, @RequestBody Vehicule vehicule) {
         return ResponseEntity.ok(vehiculeService.update(id, vehicule));
@@ -48,5 +58,24 @@ public class VehiculeController {
     public ResponseEntity<Void> deleteById(@PathVariable Long id) {
         vehiculeService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{idVehicule}/agence/{idAgence}")
+    public Vehicule assignAgence(@PathVariable Long idVehicule, @PathVariable Long idAgence) {
+        return vehiculeService.assignAgence(idVehicule, idAgence);
+    }
+
+    @PutMapping("/{idVehicule}/equipement/{idEquipement}")
+    public Vehicule assignEquipement(@PathVariable Long idVehicule, @PathVariable Long idEquipement) {
+        return vehiculeService.assignEquipement(idVehicule, idEquipement);
+    }
+
+    @DeleteMapping("/{idVehicule}/equipement/{idEquipement}")
+    public void unassignEquipement(@PathVariable Long idVehicule, @PathVariable Long idEquipement) {
+        vehiculeService.unassignEquipement(idVehicule, idEquipement);
+    }
+    @PostMapping("agence/{idAgence}")
+    public Vehicule addVehiculeAndAssignAgence (@RequestBody Vehicule vehicule, @PathVariable Long idAgence) {
+        return vehiculeService.addVehiculeAndAssignAgence(vehicule, idAgence);
     }
 }
